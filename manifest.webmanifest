@@ -1,0 +1,9 @@
+{
+  "name":"Gym Planner",
+  "short_name":"Gym Planner",
+  "start_url":"./gym_planner.html",
+  "display":"standalone",
+  "background_color":"#0d0f12",
+  "theme_color":"#0d0f12",
+  "description":"Entrenamiento, nutrición y progreso personal."
+}

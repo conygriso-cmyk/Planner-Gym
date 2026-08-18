@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gym Planner</title>
+<style>
+:root{--bg:#0d0f12;--card:#171a1f;--card2:#20242b;--text:#f5f7fa;--muted:#9da5b1;--accent:#8cff00;--danger:#ff5c67;--line:#2b3038}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit} button{cursor:pointer}
+.app{max-width:760px;margin:auto;padding-bottom:90px}
+header{padding:24px 18px 12px;position:sticky;top:0;background:linear-gradient(var(--bg) 82%,transparent);z-index:5}
+h1{font-size:30px;margin:0 0 4px}.subtitle{color:var(--muted)}
+nav{display:flex;position:fixed;bottom:0;left:0;right:0;max-width:760px;margin:auto;background:#14171b;border-top:1px solid var(--line);z-index:10}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:12px 4px 10px;font-size:12px}nav button.active{color:var(--accent)}
+nav span{display:block;font-size:20px;margin-bottom:3px}
+section{display:none;padding:8px 16px 20px}section.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:var(--card2);padding:14px;border-radius:14px}.stat b{display:block;font-size:22px;margin-top:3px}.muted{color:var(--muted);font-size:13px}
+.btn{border:0;border-radius:12px;padding:11px 14px;background:var(--accent);color:#081000;font-weight:800}.btn.secondary{background:var(--card2);color:var(--text)}.btn.danger{background:#35181b;color:#ff8790}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.exercise{padding:14px 0;border-top:1px solid var(--line)}.exercise:first-child{border-top:0}
+.exercise h3{margin:0 0 4px;font-size:16px}.tag{display:inline-block;background:#293021;color:var(--accent);font-size:11px;padding:4px 7px;border-radius:8px;margin:2px 3px 2px 0}
+.controls{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap}
+.controls input{width:70px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px}
+.small{font-size:12px;color:var(--muted)}.check{width:30px;height:30px;border-radius:9px;border:1px solid #48505c;background:transparent;color:var(--accent)}.check.done{background:var(--accent);color:#000}
+select,input[type=text],input[type=number],input[type=date],input[type=time]{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+label{font-size:12px;color:var(--muted);display:block;margin:8px 0 5px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+h2{font-size:20px;margin:8px 0 12px}.pill{padding:6px 10px;border-radius:20px;background:var(--card2);font-size:12px}
+.empty{color:var(--muted);text-align:center;padding:25px}.meal{border-left:3px solid var(--accent);padding-left:12px;margin:12px 0}
+.timer{font-size:44px;text-align:center;font-weight:900;margin:15px}.timer button{margin:3px}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:var(--accent);color:#071000;padding:10px 16px;border-radius:12px;font-weight:800;display:none;z-index:20}
+@media(min-width:760px){nav{border-radius:18px 18px 0 0}.app{padding-bottom:80px}}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d0f12"></head>
+<body>
+<div class="app">
+<header>
+  <div class="row"><div><h1>Gym Planner</h1><div class="subtitle" id="today"></div></div><span class="pill">Guardado automático</span></div>
+</header>
+
+<section id="home" class="active">
+  <div class="card">
+    <div class="row"><div><div class="muted">Entrenamiento de hoy</div><h2 id="todayWorkout">—</h2></div><button class="btn" onclick="openWorkout()">Entrenar</button></div>
+  </div>
+  <div class="grid">
+    <div class="stat"><span class="muted">Peso</span><b id="homeWeight">—</b></div>
+    <div class="stat"><span class="muted">Altura</span><b id="homeHeight">—</b></div>
+    <div class="stat"><span class="muted">Calorías hoy</span><b id="homeKcal">0</b></div>
+    <div class="stat"><span class="muted">Funcional</span><b id="homeFunctional">—</b></div>
+  </div>
+  <div class="card"><h2>Accesos rápidos</h2><div class="row">
+    <button class="btn secondary" onclick="show('food')">🍽️ Agregar comida</button>
+    <button class="btn secondary" onclick="show('progress')">⚖️ Actualizar peso</button>
+    <button class="btn secondary" onclick="show('hydration')">💧 Agua</button>
+    <button class="btn secondary" onclick="show('todayView')">📅 Hoy</button>
+    <button class="btn secondary" onclick="show('stats')">📊 Estadísticas</button>
+    <button class="btn secondary" onclick="show('goals')">🎯 Objetivos</button>
+    <button class="btn secondary" onclick="show('sleep')">😴 Registrar sueño</button>
+    <button class="btn secondary" onclick="show('favorites')">⭐ Mis comidas</button>
+  </div></div>
+</section>
+
+<section id="workout">
+  <div class="row"><h2>Entrenamiento</h2><button class="btn secondary" onclick="addCustomExercise()">＋ Ejercicio</button></div>
+  <label>Elegí el día</label>
+  <select id="workoutSelect" onchange="renderWorkout()"></select>
+  <div id="workoutList"></div>
+  <div class="card">
+    <h2>⏱️ Descanso</h2>
+    <div class="timer" id="timer">01:30</div>
+    <div class="row">
+      <button class="btn secondary" onclick="startTimer(30)">30 s</button>
+      <button class="btn secondary" onclick="startTimer(60)">60 s</button>
+      <button class="btn secondary" onclick="startTimer(90)">90 s</button>
+      <button class="btn secondary" onclick="startTimer(120)">120 s</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>🏃 Cardio</h2>
+    <div class="formgrid">
+      <div><label>Máquina</label><select id="cardioMachine"><option>Caminadora</option><option>Bicicleta</option><option>Elíptica</option></select></div>
+      <div><label>Duración (min)</label><input id="cardioMin" type="number" min="0" placeholder="20"></div>
+    </div>
+    <label>Intensidad / velocidad / resistencia</label><input id="cardioNote" type="text" placeholder="Ej. velocidad 5.5 / resistencia 7">
+    <button class="btn" style="margin-top:10px" onclick="saveCardio()">Guardar cardio</button>
+  </div>
+</section>
+
+<section id="functional">
+  <h2>⚡ Funcional</h2>
+  <div class="card">
+    <div class="formgrid">
+      <div><label>Día</label><input id="funcDate" type="date"></div>
+      <div><label>Hora</label><input id="funcTime" type="time"></div>
+    </div>
+    <label>Duración</label><input id="funcDuration" type="number" placeholder="60" min="0">
+    <label>Notas</label><input id="funcNote" type="text" placeholder="Clase funcional, circuito, etc.">
+    <button class="btn" style="margin-top:10px" onclick="saveFunctional()">Guardar funcional</button>
+  </div>
+  <div id="functionalHistory"></div>
+</section>
+
+<section id="food">
+  <h2>🍽️ Alimentación</h2>
+  <div class="card">
+    <div class="row"><div><div class="muted">Total de hoy</div><h2 id="foodTotal">0 kcal</h2></div><span class="pill" id="macroTotal">P 0 · C 0 · G 0</span></div>
+  </div>
+  <div class="card">
+    <h2>🔎 Buscar alimento</h2>
+    <input id="foodSearch" type="text" placeholder="Ej. pollo, arroz, banana..." oninput="searchFoods()">
+    <div id="foodResults" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>Agregar comida</h2>
+    <div class="formgrid">
+      <div><label>Comida</label><select id="mealType"><option>Desayuno</option><option>Almuerzo</option><option>Merienda</option><option>Cena</option><option>Snack</option></select></div>
+      <div><label>Alimento</label><input id="foodName" type="text" placeholder="Ej. pollo"></div>
+    </div>
+    <div class="formgrid">
+      <div><label>Cantidad</label><input id="foodQty" type="number" min="0" step="0.1" value="100"></div>
+      <div><label>Unidad</label><select id="foodUnit"><option value="g">gramos</option><option value="ml">ml</option><option value="unit">unidad</option></select></div>
+    </div>
+    <div class="formgrid">
+      <div><label>Calorías</label><input id="foodKcal" type="number" min="0" placeholder="300"></div>
+      <div><label>Proteínas (g)</label><input id="foodP" type="number" min="0" placeholder="25"></div>
+    </div>
+    <div class="formgrid">
+      <div><label>Carbohidratos (g)</label><input id="foodC" type="number" min="0" placeholder="30"></div>
+      <div><label>Grasas (g)</label><input id="foodF" type="number" min="0" placeholder="10"></div>
+    </div>
+    <button class="btn" style="margin-top:10px" onclick="addFood()">＋ Agregar</button>
+    <button class="btn secondary" style="margin-top:10px" onclick="addCustomFood()">＋ Crear alimento personalizado</button>
+  </div>
+  <div id="foodList"></div>
+</section>
+
+<section id="progress">
+  <h2>📈 Mi progreso</h2>
+  <div class="card">
+    <h2>👤 Datos para estimar gasto</h2>
+    <div class="formgrid">
+      <div><label>Edad</label><input id="profileAge" type="number" min="13" max="100" placeholder="25"></div>
+      <div><label>Sexo</label><select id="profileSex"><option value="">Elegir</option><option value="female">Mujer</option><option value="male">Hombre</option></select></div>
+    </div>
+    <div class="formgrid">
+      <div><label>Nivel de actividad habitual</label><select id="activityLevel">
+        <option value="1.2">Sedentario</option><option value="1.375">Ligero</option><option value="1.55" selected>Moderado</option><option value="1.725">Alto</option><option value="1.9">Muy alto</option>
+      </select></div>
+      <div><label>Objetivo</label><select id="goal"><option value="maintain">Mantener</option><option value="lose">Déficit</option><option value="gain">Superávit</option></select></div>
+    </div>
+    <button class="btn" style="margin-top:10px" onclick="saveProfile()">Guardar perfil</button>
+  </div>
+  <div class="card">
+    <div class="formgrid">
+      <div><label>Fecha</label><input id="measureDate" type="date"></div>
+      <div><label>Peso (kg)</label><input id="measureWeight" type="number" step="0.1" placeholder="72.4"></div>
+    </div>
+    <label>Altura (cm)</label><input id="measureHeight" type="number" step="0.1" placeholder="172">
+    <button class="btn" style="margin-top:10px" onclick="saveMeasure()">Guardar medición</button>
+  </div>
+  <div class="card">
+  <h2>🔥 Balance de hoy</h2>
+  <div class="grid">
+    <div class="stat"><span class="muted">Consumidas</span><b id="balanceConsumed">0 kcal</b></div>
+    <div class="stat"><span class="muted">Gastadas</span><b id="balanceBurned">—</b></div>
+    <div class="stat"><span class="muted">Balance</span><b id="balanceNet">—</b></div>
+    <div class="stat"><span class="muted">Estado</span><b id="balanceStatus">—</b></div>
+  </div>
+  <div style="margin-top:14px">
+    <div class="small">Estimación de gasto</div>
+    <div id="burnBreakdown" class="small" style="line-height:1.8;margin-top:6px"></div>
+  </div>
+  <p class="small" style="margin-top:12px">Las calorías gastadas son una estimación y pueden variar según intensidad, descansos, técnica y características individuales.</p>
+</div>
+<div class="card">
+  <h2>📏 IMC</h2>
+  <div class="grid">
+    <div class="stat"><span class="muted">IMC actual</span><b id="bmiValue">—</b></div>
+    <div class="stat"><span class="muted">Clasificación</span><b id="bmiCategory">—</b></div>
+  </div>
+  <p class="small" style="margin-top:12px">El IMC es una referencia general: no distingue entre masa muscular, grasa y otros tejidos. En personas con mucha masa muscular puede sobreestimar el exceso de peso.</p>
+</div>
+<div class="card"><h2>Historial</h2><div id="measureHistory"></div></div>
+</section>
+
+
+<section id="stats">
+  <h2>📊 Estadísticas</h2>
+  <div class="grid">
+    <div class="stat"><span class="muted">Entrenamientos</span><b id="statWorkouts">0</b></div>
+    <div class="stat"><span class="muted">Cardio</span><b id="statCardio">0 min</b></div>
+    <div class="stat"><span class="muted">Proteína promedio</span><b id="statProtein">0 g</b></div>
+    <div class="stat"><span class="muted">Calorías promedio</span><b id="statCalories">0</b></div>
+  </div>
+  <div class="card"><h2>💪 Volumen por grupo</h2><div id="muscleStats"></div></div>
+  <div class="card"><h2>📅 Calendario</h2><div id="calendar"></div></div>
+</section>
+
+<section id="todayView">
+  <h2>📅 Hoy</h2>
+  <div class="card"><div class="muted">Entrenamiento</div><h2 id="todayWorkout2">—</h2><div id="todayProgress" class="small"></div><button class="btn" onclick="openWorkout()">Comenzar entrenamiento</button></div>
+  <div class="grid">
+    <div class="stat"><span class="muted">Calorías</span><b id="todayCal">0 / —</b></div>
+    <div class="stat"><span class="muted">Proteína</span><b id="todayProtein">0 / —</b></div>
+    <div class="stat"><span class="muted">Agua</span><b id="todayWater">0 / —</b></div>
+    <div class="stat"><span class="muted">Sueño</span><b id="todaySleep">—</b></div>
+  </div>
+</section>
+
+<section id="goals">
+  <h2>🎯 Objetivos</h2>
+  <div class="card">
+    <div class="formgrid">
+      <div><label>Peso objetivo (kg)</label><input id="goalWeight" type="number" step="0.1"></div>
+      <div><label>Proteína objetivo (g)</label><input id="goalProtein" type="number"></div>
+    </div>
+    <div class="formgrid">
+      <div><label>Entrenamientos / semana</label><input id="goalWorkouts" type="number"></div>
+      <div><label>Cardio / semana (min)</label><input id="goalCardio" type="number"></div>
+    </div>
+    <button class="btn" onclick="saveGoals()">Guardar objetivos</button>
+  </div>
+</section>
+
+<section id="hydration">
+  <h2>💧 Agua</h2>
+  <div class="card">
+    <div class="stat"><span class="muted">Hoy</span><b id="waterTotal">0 ml</b></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn secondary" onclick="addWater(250)">+250 ml</button>
+      <button class="btn secondary" onclick="addWater(500)">+500 ml</button>
+      <button class="btn secondary" onclick="addWater(750)">+750 ml</button>
+    </div>
+    <label>Objetivo diario (ml)</label><input id="waterGoal" type="number" value="2500">
+  </div>
+</section>
+
+<section id="sleep">
+  <h2>😴 Sueño</h2>
+  <div class="card">
+    <label>¿De qué día fue el sueño?</label>
+    <input id="sleepDate" type="date">
+    <div class="formgrid">
+      <div><label>Horas</label><input id="sleepHours" type="number" min="0" max="24" step="1" placeholder="7"></div>
+      <div><label>Minutos</label><input id="sleepMinutes" type="number" min="0" max="59" step="1" placeholder="30"></div>
+    </div>
+    <button class="btn" style="margin-top:10px" onclick="saveSleep()">Guardar sueño</button>
+  </div>
+  <div class="card">
+    <div class="row"><span class="muted">Último registro</span><b id="lastSleep">—</b></div>
+  </div>
+  <div id="sleepHistory"></div>
+</section>
+
+<section id="photos">
+  <h2>📸 Fotos de progreso</h2>
+  <div class="card">
+    <label>Fecha</label><input id="photoDate" type="date">
+    <label>Foto</label><input id="photoFile" type="file" accept="image/*">
+    <button class="btn" style="margin-top:10px" onclick="savePhoto()">Guardar foto</button>
+    <p class="small">Las fotos quedan guardadas localmente en este navegador.</p>
+  </div>
+  <div id="photoHistory" class="grid"></div>
+</section>
+
+<section id="reminders">
+  <h2>🔔 Recordatorios</h2>
+  <div class="card">
+    <label>Hora del entrenamiento</label><input id="reminderWorkout" type="time">
+    <label>Texto</label><input id="reminderText" type="text" placeholder="Entrenamiento de hoy">
+    <button class="btn" style="margin-top:10px" onclick="saveReminder()">Guardar recordatorio</button>
+    <p class="small">La app puede avisarte mientras esté abierta. Para notificaciones del teléfono con la app cerrada necesitaríamos convertirla en PWA/app.</p>
+  </div>
+  <div id="reminderHistory"></div>
+</section>
+
+
+<section id="prs">
+  <h2>🏆 Récords personales</h2>
+  <div class="card">
+    <p class="small">La app toma tus mejores registros de peso × repeticiones por ejercicio. Se actualiza cuando guardás una serie.</p>
+    <div id="prList"></div>
+  </div>
+  <div class="card">
+    <h2>📈 Evolución</h2>
+    <label>Qué querés ver</label>
+    <select id="chartMetric" onchange="renderChart()">
+      <option value="weight">Peso corporal</option>
+      <option value="calories">Calorías consumidas</option>
+      <option value="protein">Proteína</option>
+      <option value="sleep">Horas de sueño</option>
+      <option value="cardio">Minutos de cardio</option>
+    </select>
+    <canvas id="progressChart" height="220" style="width:100%;margin-top:12px"></canvas>
+  </div>
+</section>
+
+<section id="favorites">
+  <h2>⭐ Comidas favoritas</h2>
+  <div class="card">
+    <p class="small">Guardá una comida completa y después podés repetirla en un toque.</p>
+    <div id="favoriteMeals"></div>
+  </div>
+</section>
+<section id="settings">
+  <h2>⚙️ Configuración</h2>
+  <div class="card">
+    <h2>📱 Instalar Gym Planner</h2>
+    <p class="small">Cuando abras la app desde un servidor compatible, podés instalarla en el teléfono como una aplicación.</p>
+    <button class="btn" id="installBtn" onclick="installPWA()" style="display:none">Instalar app</button>
+  </div>
+  <div class="card">
+    <h2>Días y rutina</h2>
+    <p class="muted">La app ya incluye PULL, PUSH, Pierna completa, Piernas y Glúteos. Podés agregar ejercicios nuevos desde el entrenamiento.</p>
+    <button class="btn danger" onclick="resetAll()">Borrar todos los datos guardados</button>
+  </div>
+</section>
+
+<nav>
+  <button class="active" onclick="show('home',this)"><span>🏠</span>Inicio</button>
+  <button onclick="show('workout',this)"><span>🏋️</span>Rutina</button>
+  <button onclick="show('functional',this)"><span>⚡</span>Funcional</button>
+  <button onclick="show('food',this)"><span>🍽️</span>Comidas</button>
+  <button onclick="show('progress',this)"><span>📈</span>Progreso</button>
+  <button onclick="show('stats',this)"><span>📊</span>Stats</button>
+  <button onclick="show('prs',this)"><span>🏆</span>PR</button>
+  <button onclick="show('settings',this)"><span>⚙️</span>Más</button>
+</nav>
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+const key='gymPlannerV1';
+let data=JSON.parse(localStorage.getItem(key)||'{"measurements":[],"foods":[],"functional":[],"cardio":[],"customExercises":[],"customFoods":[],"completed":{},"profile":{}}');
+const save=()=>localStorage.setItem(key,JSON.stringify(data));
+const toast=t=>{let e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',1500)};
+const todayISO=()=>new Date().toISOString().slice(0,10);
+const days={
+'PULL':[
+['Jalón en polea abierto','Espalda / redondo mayor'],['Jalón en polea supino','Espalda / redondo mayor'],['Remo Gironda cerrado','Dorsal'],['Remo barra T / sentado / unilateral','Romboides'],['Pájaros máquina / posteriores con mancuernas','Deltoides posteriores'],['Curl de bíceps con mancuernas','Bíceps'],['Curl martillo con mancuernas','Bíceps'],['Face pull','Deltoides posteriores'],['Pullover en polea','Dorsal']
+],
+'PUSH':[
+['Press inclinado / Hammer / máquina','Pecho superior'],['Press plano / banca con barra','Pecho medio'],['Máquina de apertura','Pecho / estiramiento'],['Press militar con mancuernas / máquina','Hombros'],['Elevaciones laterales','Deltoides laterales'],['Elevaciones frontales','Deltoides anteriores'],['Jalón de tríceps en polea / extensión con mancuernas','Tríceps'],['Extensión de tríceps sobre cabeza','Tríceps'],['Fondos asistidos','Pecho / tríceps']
+],
+'Pierna completa':[
+['Press de pierna / sentadilla','Pierna completa'],['Hip thrust / Kas / isométrico','Glúteos'],['Step up','Glúteos'],['Extensión de cuádriceps','Cuádriceps'],['Curl femoral sentado','Isquiotibiales'],['Abductores en máquina','Glúteos / abductores'],['Extensión de gemelos','Pantorrillas'],['Estocada caminando','Piernas / glúteos'],['RDL','Isquiotibiales / glúteos']
+],
+'Piernas':[
+['Sentadilla libre / mancuernas / Smith / Hack / prensa','Pierna completa'],['Estocada','Pierna completa'],['RDL','Isquiotibiales'],['Extensión de pierna','Cuádriceps'],['Elevación de gemelos máquina / mancuernas','Pantorrillas'],['Bulgarian split squat','Cuádriceps / glúteos'],['Prensa unilateral','Cuádriceps / glúteos']
+],
+'Glúteos':[
+['Hip thrust / Kas / isométrico','Glúteo mayor / posición acortada'],['Peso muerto rumano a una pierna','Posición elongada'],['Step up en banco','Glúteo menor / flexión de rodilla'],['Curl femoral','Isquiotibiales'],['Abductores máquina / polea / patada','Glúteo medio'],['Patada de glúteo en polea','Glúteos'],['Hip extension','Glúteos / isquiotibiales']
+],
+'ABS':[
+['Abs completo','10 reps'],['Toco punta','20 reps'],['Giros rusos','20 reps'],['Bicicleta','20 reps'],['Plancha alta a baja / escaladores / pase de mancuerna','45 s–1 min'],['Plancha baja','45 s–1 min']
+]};
+const scheme='15 / 12 / 10 / 8 → fallo, aumentando peso ×3';
+const allExercises=[
+'Press de pecho','Press inclinado','Press plano','Press militar','Remo con mancuerna','Remo en máquina','Jalón al pecho','Dominadas asistidas','Pullover','Face pull','Curl bíceps','Curl martillo','Extensión tríceps','Fondos','Sentadilla','Hack squat','Prensa','Estocadas','Bulgarian split squat','RDL','Peso muerto','Hip thrust','Step up','Extensión de cuádriceps','Curl femoral','Abductores','Aductores','Gemelos','Patada de glúteo','Hiperextensiones','Elevaciones laterales','Elevaciones posteriores','Elevaciones frontales'
+];
+
+function show(id,btn){
+ document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ if(btn)btn.classList.add('active'); else [...document.querySelectorAll('nav button')].find(b=>b.textContent.includes(id==='home'?'Inicio':id==='workout'?'Rutina':id==='functional'?'Funcional':id==='food'?'Comidas':id==='progress'?'Progreso':'Más'))?.classList.add('active');
+ if(id==='food')renderFood(); if(id==='progress')renderProgress(); if(id==='functional')renderFunctional(); if(id==='workout')renderWorkout(); if(id==='stats')renderStats(); if(id==='prs'){renderPRs();renderChart();} if(id==='favorites')renderFavorites(); if(id==='todayView')updateToday(); if(id==='hydration'){let t=(data.water||[]).filter(x=>x.date===todayISO()).reduce((a,x)=>a+x.ml,0);document.getElementById('waterTotal').textContent=t+' ml';} if(id==='sleep')renderSleep(); if(id==='photos')renderPhotos(); if(id==='reminders')renderReminders();
+}
+function openWorkout(){show('workout');}
+function init(){
+ document.getElementById('today').textContent=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
+ let sel=document.getElementById('workoutSelect');sel.innerHTML=Object.keys(days).map(d=>`<option>${d}</option>`).join('');
+ document.getElementById('funcDate').value=todayISO();document.getElementById('measureDate').value=todayISO();document.getElementById('sleepDate').value=todayISO();document.getElementById('photoDate').value=todayISO();
+ updateHome();renderWorkout();renderFood();renderProgress();renderFunctional();renderStats();renderPRs();renderFavorites();renderSleep();renderPhotos();renderReminders();updateToday();
+}
+function renderWorkout(){
+ let d=document.getElementById('workoutSelect').value,list=[...(days[d]||[]),...(data.customExercises.filter(x=>x.day===d).map(x=>[x.name,x.muscle]))];
+ document.getElementById('workoutList').innerHTML=`<div class="card"><div class="muted">${scheme}</div>${list.map((x,i)=>exerciseHTML(d,i,x)).join('')}</div>`;
+}
+function exerciseHTML(day,i,x){
+ let id=day+'_'+i,done=!!data.completed[id], log=data.setLogs?.[id]||[];
+ let rows=Array.from({length:3},(_,s)=>{
+   let z=log[s]||{};
+   return `<div class="controls"><span class="small">S${s+1}</span><input type="number" step="0.5" placeholder="kg" id="w_${id}_${s}" value="${z.w||''}"><input type="number" placeholder="reps" id="r_${id}_${s}" value="${z.r||''}"><button class="check ${z.done?'done':''}" onclick="toggleSet('${id}',${s})">${z.done?'✓':'○'}</button></div>`;
+ }).join('');
+ return `<div class="exercise"><div class="row"><div><h3>${x[0]}</h3><span class="tag">${x[1]}</span></div><span class="small">${scheme}</span></div>${rows}<div class="row" style="margin-top:8px"><button class="btn secondary" onclick="saveExerciseLog('${id}')">Guardar ejercicio</button><span class="small">${log.filter(z=>z?.done).length}/3 series</span></div></div>`;
+}
+
+function toggleSet(id,s){
+ data.setLogs=data.setLogs||{};data.setLogs[id]=data.setLogs[id]||[];
+ data.setLogs[id][s]=data.setLogs[id][s]||{};
+ data.setLogs[id][s].done=!data.setLogs[id][s].done;
+ save();renderWorkout();renderStats();updateToday();
+}
+function saveExerciseLog(id){
+ data.setLogs=data.setLogs||{};data.setLogs[id]=[];
+ for(let s=0;s<3;s++){
+   let w=document.getElementById(`w_${id}_${s}`)?.value||'',r=document.getElementById(`r_${id}_${s}`)?.value||'';
+   data.setLogs[id][s]={w,r,done:!!w||!!r};
+ }
+ data.completed[id]=true;save();renderWorkout();renderStats();renderPRs();updateToday();toast('Ejercicio guardado ✓');
+}
+function recordDateFromLogs(){
+ return Object.keys(data.setLogs||{}).filter(k=>(data.setLogs[k]||[]).some(x=>x&&x.done)).map(k=>k.split('_')[0]);
+}
+function renderStats(){
+ let daysSet=new Set(recordDateFromLogs());
+ document.getElementById('statWorkouts').textContent=daysSet.size;
+ let totalCardio=data.cardio.reduce((a,x)=>a+(+x.min||0),0);
+ document.getElementById('statCardio').textContent=totalCardio+' min';
+ let dates=[...new Set(data.foods.map(x=>x.date))];
+ let protein=dates.length?data.foods.reduce((a,x)=>a+x.p,0)/dates.length:0;
+ let kcal=dates.length?data.foods.reduce((a,x)=>a+x.k,0)/dates.length:0;
+ document.getElementById('statProtein').textContent=Math.round(protein)+' g';
+ document.getElementById('statCalories').textContent=Math.round(kcal);
+ let groups={};
+ Object.keys(data.setLogs||{}).forEach(k=>{
+   let day=k.split('_')[0], idx=+k.split('_')[1], x=(days[day]||[])[idx];
+   if(x){let g=x[1].split('/')[0].trim();groups[g]=(groups[g]||0)+data.setLogs[k].filter(s=>s&&s.done).length;}
+ });
+ document.getElementById('muscleStats').innerHTML=Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<div style="margin:10px 0"><div class="row"><span>${g}</span><b>${v} series</b></div><div style="height:8px;background:var(--card2);border-radius:8px;margin-top:5px"><div style="height:8px;width:${Math.min(100,v*8)}%;background:var(--accent);border-radius:8px"></div></div></div>`).join('')||'<div class="empty">Registrá series para ver estadísticas.</div>';
+ renderCalendar();
+}
+function renderCalendar(){
+ let el=document.getElementById('calendar');if(!el)return;
+ let dates=new Set(recordDateFromLogs().map(x=>x));
+ el.innerHTML=Array.from({length:14},(_,i)=>{let d=new Date();d.setDate(d.getDate()-i);let s=d.toISOString().slice(0,10);return `<div class="row" style="padding:8px;border-bottom:1px solid var(--line)"><span>${d.toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short'})}</span><span>${dates.has(s)?'🟢 Entrenamiento':(data.cardio.some(x=>x.date===s)?'🔵 Cardio':'—')}</span></div>`}).join('');
+}
+function updateToday(){
+ let map={1:'PUSH',2:'PULL',3:'Piernas',4:'PUSH',5:'Glúteos',6:'Pierna completa',0:'ABS'},d=map[new Date().getDay()]||'PUSH';
+ let logs=Object.keys(data.setLogs||{}).filter(k=>k.startsWith(d+'_'));
+ let done=logs.reduce((a,k)=>a+(data.setLogs[k]||[]).filter(x=>x&&x.done).length,0);
+ document.getElementById('todayWorkout2').textContent=d;
+ document.getElementById('todayProgress').textContent=`${done} series registradas`;
+ let foods=data.foods.filter(x=>x.date===todayISO()),k=foods.reduce((a,x)=>a+x.k,0),pr=foods.reduce((a,x)=>a+x.p,0);
+ let g=data.goals||{};
+ document.getElementById('todayCal').textContent=Math.round(k)+' / '+(g.calories||'—');
+ document.getElementById('todayProtein').textContent=Math.round(pr)+' / '+(g.protein||'—')+' g';
+ let wt=(data.water||[]).filter(x=>x.date===todayISO()).reduce((a,x)=>a+x.ml,0),wg=+(document.getElementById('waterGoal')?.value||2500);
+ document.getElementById('todayWater').textContent=wt+' / '+wg+' ml';
+ let sl=(data.sleep||[]).find(x=>x.date===todayISO());document.getElementById('todaySleep').textContent=sl?`${sl.hours||0} h ${String(sl.minutes||0).padStart(2,'0')} min`:'—';
+}
+function saveGoals(){
+ data.goals={weight:+document.getElementById('goalWeight').value||0,protein:+document.getElementById('goalProtein').value||0,workouts:+document.getElementById('goalWorkouts').value||0,cardio:+document.getElementById('goalCardio').value||0};
+ save();updateToday();toast('Objetivos guardados');
+}
+function addWater(ml){
+ data.water=data.water||[];data.water.push({date:todayISO(),ml});save();let t=data.water.filter(x=>x.date===todayISO()).reduce((a,x)=>a+x.ml,0);document.getElementById('waterTotal').textContent=t+' ml';updateToday();toast('Agua registrada');
+}
+function saveSleep(){
+ let date=document.getElementById('sleepDate').value||todayISO();
+ let hours=Math.max(0,Math.min(24,+document.getElementById('sleepHours').value||0));
+ let minutes=Math.max(0,Math.min(59,+document.getElementById('sleepMinutes').value||0));
+ if(hours===0 && minutes===0)return toast('Ingresá las horas que dormiste');
+ data.sleep=data.sleep||[];
+ data.sleep.push({date,hours,minutes,total:hours+minutes/60});
+ save();renderSleep();updateToday();toast('Sueño guardado 😴');
+}
+function renderSleep(){
+ let arr=(data.sleep||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+ let fmt=x=>`${x.hours||0} h ${String(x.minutes||0).padStart(2,'0')} min`;
+ document.getElementById('sleepHistory').innerHTML=arr.map(x=>`<div class="card"><div class="row"><b>${new Date(x.date+'T12:00').toLocaleDateString('es-AR')}</b><b>${fmt(x)}</b></div></div>`).join('')||'<div class="empty">Sin registros todavía.</div>';
+ let last=arr[0];document.getElementById('lastSleep').textContent=last?fmt(last):'—';
+}
+function savePhoto(){
+ let f=document.getElementById('photoFile').files[0];if(!f)return toast('Elegí una foto');
+ let r=new FileReader();r.onload=()=>{data.photos=data.photos||[];data.photos.push({date:document.getElementById('photoDate').value||todayISO(),src:r.result});save();renderPhotos();toast('Foto guardada')};r.readAsDataURL(f);
+}
+function renderPhotos(){
+ document.getElementById('photoHistory').innerHTML=(data.photos||[]).slice().reverse().map(x=>`<div class="card"><img src="${x.src}" style="width:100%;border-radius:12px"><div class="small" style="margin-top:6px">${x.date}</div></div>`).join('')||'<div class="empty">Todavía no hay fotos.</div>';
+}
+function saveReminder(){
+ data.reminders=data.reminders||[];data.reminders.push({time:document.getElementById('reminderWorkout').value,text:document.getElementById('reminderText').value||'Entrenamiento de hoy'});save();renderReminders();toast('Recordatorio guardado');
+}
+function renderReminders(){document.getElementById('reminderHistory').innerHTML=(data.reminders||[]).map(x=>`<div class="card"><b>⏰ ${x.time}</b><div class="small">${x.text}</div></div>`).join('')||'<div class="empty">No hay recordatorios.</div>';}
+function toggleDone(id){data.completed[id]=!data.completed[id];save();renderWorkout();toast(data.completed[id]?'Serie marcada':'Desmarcada')}
+function saveSet(id){let w=document.getElementById('w_'+id)?.value,r=document.getElementById('r_'+id)?.value;if(!w&&!r)return toast('Completá peso o reps');data.completed[id]=true;save();renderWorkout();toast('Serie guardada ✓')}
+function addCustomExercise(){
+ let day=document.getElementById('workoutSelect').value;
+ let name=prompt('Nombre del ejercicio');if(!name)return;
+ let muscle=prompt('Músculo / zona','Personalizado')||'Personalizado';
+ data.customExercises.push({day,name,muscle});save();renderWorkout();toast('Ejercicio agregado');
+}
+function startTimer(sec){clearInterval(window.ti);let left=sec;let e=document.getElementById('timer');const tick=()=>{e.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');if(left<=0){clearInterval(window.ti);toast('¡Descanso terminado!');}left--};tick();window.ti=setInterval(tick,1000)}
+
+const foodDB=[
+["Pechuga de pollo","proteína",165,31,0,3.6,"g"],["Muslo de pollo","proteína",209,26,0,10.9,"g"],["Carne vacuna magra","proteína",200,26,0,10,"g"],["Carne picada magra","proteína",215,26,0,12,"g"],["Cerdo magro","proteína",190,27,0,8,"g"],["Salmón","proteína",208,20,0,13,"g"],["Merluza","proteína",90,18,0,2,"g"],["Atún al natural","proteína",116,26,0,1,"g"],["Huevo","proteína",72,6.3,0.4,4.8,"unit"],["Clara de huevo","proteína",17,3.6,0.2,0.1,"unit"],
+["Leche entera","lácteos",61,3.2,4.8,3.3,"ml"],["Leche descremada","lácteos",34,3.4,5,0.1,"ml"],["Yogur natural","lácteos",61,3.5,4.7,3.3,"g"],["Yogur griego","lácteos",97,9,3.9,5,"g"],["Queso cremoso","lácteos",280,18,3,21,"g"],["Queso fresco","lácteos",250,18,3,18,"g"],
+["Arroz blanco cocido","carbohidratos",130,2.7,28,0.3,"g"],["Arroz integral cocido","carbohidratos",123,2.7,25.6,1,"g"],["Fideos cocidos","carbohidratos",158,5.8,30.9,0.9,"g"],["Papa hervida","carbohidratos",87,1.9,20.1,0.1,"g"],["Batata cocida","carbohidratos",90,2,20.7,0.2,"g"],["Avena","carbohidratos",389,16.9,66.3,6.9,"g"],["Pan blanco","carbohidratos",266,8.9,49.4,3.2,"g"],["Pan integral","carbohidratos",247,13,41,4.2,"g"],["Tortilla de trigo","carbohidratos",310,8.3,52,8,"g"],["Granola","carbohidratos",471,10,64,20,"g"],
+["Banana","frutas",89,1.1,22.8,0.3,"g"],["Manzana","frutas",52,0.3,13.8,0.2,"g"],["Pera","frutas",57,0.4,15.2,0.1,"g"],["Naranja","frutas",47,0.9,11.8,0.1,"g"],["Frutilla","frutas",32,0.7,7.7,0.3,"g"],["Uvas","frutas",69,0.7,18.1,0.2,"g"],["Kiwi","frutas",61,1.1,14.7,0.5,"g"],["Durazno","frutas",39,0.9,9.5,0.3,"g"],["Palta","frutas",160,2,8.5,14.7,"g"],
+["Lechuga","verduras",15,1.4,2.9,0.2,"g"],["Tomate","verduras",18,0.9,3.9,0.2,"g"],["Zanahoria","verduras",41,0.9,9.6,0.2,"g"],["Cebolla","verduras",40,1.1,9.3,0.1,"g"],["Brócoli","verduras",34,2.8,6.6,0.4,"g"],["Zapallito","verduras",17,1.2,3.1,0.3,"g"],["Morrón","verduras",31,1,6,0.3,"g"],["Espinaca","verduras",23,2.9,3.6,0.4,"g"],
+["Lentejas cocidas","legumbres",116,9,20.1,0.4,"g"],["Garbanzos cocidos","legumbres",164,8.9,27.4,2.6,"g"],["Porotos cocidos","legumbres",127,8.7,22.8,0.5,"g"],
+["Almendras","frutos secos",579,21.2,21.6,49.9,"g"],["Nueces","frutos secos",654,15.2,13.7,65.2,"g"],["Maní","frutos secos",567,25.8,16.1,49.2,"g"],["Mantequilla de maní","grasas",588,25,20,50,"g"],["Aceite de oliva","grasas",884,0,0,100,"g"],
+["Chocolate con leche","extras",535,7.7,59,30,"g"],["Galletitas dulces","extras",480,6,68,21,"g"],["Miel","extras",304,0.3,82.4,0,"g"],["Azúcar","extras",387,0,100,0,"g"],
+["Café negro","bebidas",2,0.3,0,0,"ml"],["Mate","bebidas",0,0,0,0,"ml"],["Té negro","bebidas",1,0,0.2,0,"ml"],["Té verde","bebidas",1,0,0.2,0,"ml"],["Té de hierbas","bebidas",1,0,0.2,0,"ml"],["Jugo de naranja","bebidas",45,0.7,10.4,0.2,"ml"],["Gaseosa común","bebidas",42,0,10.6,0,"ml"],
+["Milanesa de carne","carnes",260,18,15,14,"g"],["Milanesa de pollo","carnes",240,20,14,12,"g"],["Pata de pollo","carnes",215,18,0,15,"g"],["Mozzarella","lácteos",280,28,3,17,"g"],["Queso rallado","lácteos",390,32,2,27,"g"],["Manteca","grasas",717,0.9,0.1,81,"g"],
+["Ciruela","frutas",46,0.7,11.4,0.3,"g"],["Tomate cherry","verduras",18,0.9,3.9,0.2,"g"],
+["Pechuga de pavo","carnes",104,17,2,2.5,"g"],["Jamón cocido","carnes",145,18,1.5,7,"g"],["Salame","carnes",407,22,2,34,"g"],["Hamburguesa de carne","carnes",250,17,10,16,"g"],["Hamburguesa de pollo","carnes",220,15,10,13,"g"],["Chorizo","carnes",300,14,2,25,"g"],
+["Sardinas","proteína",208,25,0,11,"g"],["Camarones","proteína",99,24,0.2,0.3,"g"],["Lenguado","proteína",91,18,0,1.5,"g"],
+["Ricota","lácteos",174,11,3,13,"g"],["Queso port salut","lácteos",300,22,3,22,"g"],["Yogur bebible","lácteos",70,3,11,1.5,"ml"],
+["Cuscús cocido","carbohidratos",112,3.8,23,0.2,"g"],["Quinoa cocida","carbohidratos",120,4.4,21.3,1.9,"g"],["Polenta cocida","carbohidratos",70,1.6,15,0.2,"g"],["Harina de trigo","carbohidratos",364,10,76,1,"g"],["Tostadas","carbohidratos",350,10,70,4,"g"],["Cereal de maíz","carbohidratos",357,7.5,84,0.4,"g"],
+["Mandarina","frutas",53,0.8,13.3,0.3,"g"],["Ananá","frutas",50,0.5,13.1,0.1,"g"],["Mango","frutas",60,0.8,15,0.4,"g"],["Arándanos","frutas",57,0.7,14.5,0.3,"g"],["Melón","frutas",34,0.8,8.2,0.2,"g"],["Sandía","frutas",30,0.6,7.6,0.2,"g"],["Pomelo","frutas",42,0.8,10.7,0.1,"g"],
+["Pepino","verduras",15,0.7,3.6,0.1,"g"],["Calabaza","verduras",26,1,6.5,0.1,"g"],["Berenjena","verduras",25,1,6,0.2,"g"],["Coliflor","verduras",25,1.9,5,0.3,"g"],["Repollo","verduras",25,1.3,5.8,0.1,"g"],["Rúcula","verduras",25,2.6,3.7,0.7,"g"],["Choclo","verduras",86,3.4,19,1.2,"g"],["Champiñones","verduras",22,3.1,3.3,0.3,"g"],
+["Soja cocida","legumbres",173,17,10,9,"g"],["Edamame","legumbres",121,12,9,5,"g"],
+["Castañas de cajú","frutos secos",553,18,30,44,"g"],["Pistachos","frutos secos",562,20,28,45,"g"],["Semillas de chía","frutos secos",486,17,42,31,"g"],["Semillas de girasol","frutos secos",584,21,20,51,"g"],
+["Dulce de leche","extras",315,5.8,55,7.5,"g"],["Mermelada","extras",250,0.3,65,0.1,"g"],["Mayonesa","extras",680,1,0.6,75,"g"],["Ketchup","extras",112,1.3,26,0.1,"g"],["Mostaza","extras",66,4,5,3.7,"g"],["Salsa de tomate","extras",29,1.3,5.6,0.2,"g"],["Pochoclo","extras",387,13,78,4.5,"g"],
+["Agua","bebidas",0,0,0,0,"ml"],["Agua con gas","bebidas",0,0,0,0,"ml"],["Leche chocolatada","bebidas",80,3.2,11,2.5,"ml"],["Bebida isotónica","bebidas",24,0,6,0,"ml"]
+];
+function getFoodDB(){return [...foodDB,...(data.customFoods||[])];}
+function searchFoods(){
+ let q=(document.getElementById('foodSearch').value||'').toLowerCase().trim();
+ let arr=getFoodDB().filter(x=>!q||x[0].toLowerCase().includes(q)).slice(0,12);
+ document.getElementById('foodResults').innerHTML=arr.map((x,i)=>`<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)">
+ <div><b>${x[0]}</b><div class="small">${x[1]} · ${x[2]} kcal / ${x[6]==='unit'?'unidad':x[6]}</div></div>
+ <button class="btn secondary" onclick="selectFood(${getFoodDB().indexOf(x)})">Elegir</button></div>`).join('')||'<div class="small">No encontré ese alimento. Podés crearlo como personalizado.</div>';
+}
+function selectFood(i){
+ let x=getFoodDB()[i];
+ document.getElementById('foodName').value=x[0];
+ document.getElementById('foodUnit').value=x[6];
+ document.getElementById('foodQty').value=x[6]==='unit'?1:100;
+ document.getElementById('foodSearch').value=x[0];
+ toast('Alimento seleccionado');
+}
+function addCustomFood(){
+ let name=prompt('Nombre del alimento');
+ if(!name)return;
+ let kcal=+prompt('Calorías por 100 g/ml (o por unidad si elegís unidad)')||0;
+ let p=+prompt('Proteínas (g)')||0,c=+prompt('Carbohidratos (g)')||0,f=+prompt('Grasas (g)')||0;
+ let unit=prompt('Unidad: g, ml o unit','g')||'g';
+ data.customFoods=data.customFoods||[];
+ data.customFoods.push([name,'personalizado',kcal,p,c,f,unit]);
+ save();searchFoods();toast('Alimento creado');
+}
+function addFood(){
+ let n=document.getElementById('foodName').value,k=+document.getElementById('foodKcal').value||0,p=+document.getElementById('foodP').value||0,c=+document.getElementById('foodC').value||0,f=+document.getElementById('foodF').value||0;
+ let qty=+document.getElementById('foodQty').value||100,unit=document.getElementById('foodUnit').value;
+ let match=getFoodDB().find(x=>x[0].toLowerCase()===n.toLowerCase());
+ if(match){
+   let factor=match[6]==='unit'?qty:(qty/100);
+   k=match[2]*factor;p=match[3]*factor;c=match[4]*factor;f=match[5]*factor;
+ }
+ if(!n)return toast('Ingresá un alimento');
+ data.foods.push({date:todayISO(),meal:document.getElementById('mealType').value,name:n,qty,unit,k,p,c,f});
+ save();
+ ['foodName','foodKcal','foodP','foodC','foodF'].forEach(x=>document.getElementById(x).value='');
+ document.getElementById('foodQty').value=100;
+ renderFood();updateHome();renderBalance();toast('Comida agregada');
+}
+function renderFood(){
+ let arr=data.foods.filter(x=>x.date===todayISO()),k=arr.reduce((a,x)=>a+x.k,0),p=arr.reduce((a,x)=>a+x.p,0),c=arr.reduce((a,x)=>a+x.c,0),f=arr.reduce((a,x)=>a+x.f,0);
+ document.getElementById('foodTotal').textContent=Math.round(k)+' kcal';document.getElementById('macroTotal').textContent=`P ${Math.round(p)} · C ${Math.round(c)} · G ${Math.round(f)}`;
+ makeTodayFoodFavorites();
+}
+function saveMeasure(){
+ let date=document.getElementById('measureDate').value,w=+document.getElementById('measureWeight').value,h=+document.getElementById('measureHeight').value;if(!date||!w)return toast('Ingresá fecha y peso');
+ data.measurements.push({date,w,h});data.measurements.sort((a,b)=>a.date.localeCompare(b.date));save();renderProgress();updateHome();toast('Medición guardada');
+}
+function renderProgress(){
+ loadProfile();
+ let arr=data.measurements.slice().reverse();
+ document.getElementById('measureHistory').innerHTML=arr.length?arr.map(x=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)"><span>${new Date(x.date+'T12:00').toLocaleDateString('es-AR')}</span><b>${x.w} kg</b><span class="small">${x.h?x.h+' cm':''}</span></div>`).join(''):'<div class="empty">Todavía no hay mediciones.</div>';
+ let m=data.measurements[data.measurements.length-1];
+ if(m && m.w && m.h){
+   let bmi=m.w/Math.pow(m.h/100,2);
+   let cat=bmi<18.5?'Bajo peso':bmi<25?'Peso saludable':bmi<30?'Sobrepeso':'Obesidad';
+   document.getElementById('bmiValue').textContent=bmi.toFixed(1);
+   document.getElementById('bmiCategory').textContent=cat;
+ }else{
+   document.getElementById('bmiValue').textContent='—';
+   document.getElementById('bmiCategory').textContent='—';
+ }
+ renderBalance();
+}
+function saveFunctional(){
+ let d=document.getElementById('funcDate').value,t=document.getElementById('funcTime').value,dur=+document.getElementById('funcDuration').value||0,n=document.getElementById('funcNote').value;
+ if(!d)return toast('Elegí una fecha');data.functional.push({date:d,time:t,duration:dur,note:n});save();renderFunctional();updateHome();renderBalance();toast('Funcional guardado');
+}
+function renderFunctional(){
+ document.getElementById('functionalHistory').innerHTML=data.functional.slice().reverse().map(x=>`<div class="card"><div class="row"><b>⚡ Funcional</b><span>${x.date} ${x.time||''}</span></div><div class="small">${x.duration||0} min · ${x.note||'Sin notas'}</div></div>`).join('')||'<div class="empty">No hay clases registradas.</div>';
+}
+function saveCardio(){
+ let d=todayISO(),m=document.getElementById('cardioMachine').value,min=+document.getElementById('cardioMin').value||0,n=document.getElementById('cardioNote').value;
+ data.cardio.push({date:d,machine:m,min,n});save();renderBalance();toast('Cardio guardado');
+}
+
+function saveProfile(){
+ data.profile={
+   age:+document.getElementById('profileAge').value||0,
+   sex:document.getElementById('profileSex').value||'',
+   activity:+document.getElementById('activityLevel').value||1.55,
+   goal:document.getElementById('goal').value||'maintain'
+ };
+ save();updateHome();renderProgress();toast('Perfil guardado');
+}
+function loadProfile(){
+ let x=data.profile||{};
+ if(x.age)document.getElementById('profileAge').value=x.age;
+ if(x.sex)document.getElementById('profileSex').value=x.sex;
+ if(x.activity)document.getElementById('activityLevel').value=x.activity;
+ if(x.goal)document.getElementById('goal').value=x.goal;
+}
+function latestMeasurement(){return data.measurements[data.measurements.length-1];}
+function estimateBurn(){
+ let m=latestMeasurement(), p=data.profile||{};
+ if(!m||!m.w||!m.h||!p.age||!p.sex)return null;
+ // Mifflin-St Jeor BMR
+ let bmr=p.sex==='male'?(10*m.w+6.25*m.h-5*p.age+5):(10*m.w+6.25*m.h-5*p.age-161);
+ let base=bmr*(p.activity||1.55);
+ // Estimate only the logged exercise/cardio/functional sessions for today.
+ let strength=0, cardio=0, functional=0;
+ let weight=m.w;
+ let day=document.getElementById('workoutSelect')?.value||'PUSH';
+ let exCount=Object.keys(data.completed||{}).filter(k=>k.startsWith(day+'_') && data.completed[k]).length;
+ // Rough MET-based estimate for resistance training; avoid double-counting total daily activity.
+ strength=exCount?Math.round(3.5*weight/200*45*Math.max(1,Math.min(exCount/5,1.4))):0;
+ let todayCardio=data.cardio.filter(x=>x.date===todayISO());
+ cardio=todayCardio.reduce((sum,x)=>{
+   let met=x.machine==='Caminadora'?5.5:x.machine==='Bicicleta'?6.5:5.5;
+   return sum+(met*3.5*weight/200*(+x.min||0));
+ },0);
+ functional=data.functional.filter(x=>x.date===todayISO()).reduce((sum,x)=>{
+   let met=7; return sum+(met*3.5*weight/200*(+x.duration||0));
+ },0);
+ let total=Math.round(base+strength+cardio+functional);
+ return {bmr:Math.round(bmr),base:Math.round(base),strength:Math.round(strength),cardio:Math.round(cardio),functional:Math.round(functional),total};
+}
+function renderBalance(){
+ let consumed=data.foods.filter(x=>x.date===todayISO()).reduce((a,x)=>a+x.k,0);
+ let burn=estimateBurn();
+ document.getElementById('balanceConsumed').textContent=Math.round(consumed)+' kcal';
+ if(!burn){
+   document.getElementById('balanceBurned').textContent='—';
+   document.getElementById('balanceNet').textContent='—';
+   document.getElementById('balanceStatus').textContent='Completá perfil';
+   document.getElementById('burnBreakdown').textContent='Ingresá edad, sexo, peso y altura para estimar el gasto.';
+   return;
+ }
+ let net=Math.round(consumed-burn.total);
+ document.getElementById('balanceBurned').textContent=burn.total+' kcal';
+ document.getElementById('balanceNet').textContent=(net>0?'+':'')+net+' kcal';
+ document.getElementById('balanceStatus').textContent=net<-100?'Déficit':net>100?'Superávit':'Mantenimiento';
+ document.getElementById('burnBreakdown').innerHTML=`Metabolismo basal: ${burn.bmr} kcal<br>Actividad habitual estimada: ${Math.max(0,burn.base-burn.bmr)} kcal<br>🏋️ Fuerza: ${burn.strength} kcal<br>🏃 Cardio: ${burn.cardio} kcal<br>⚡ Funcional: ${burn.functional} kcal`;
+}
+function updateHome(){
+ let m=data.measurements[data.measurements.length-1];document.getElementById('homeWeight').textContent=m?m.w+' kg':'—';document.getElementById('homeHeight').textContent=m&&m.h?m.h+' cm':'—';
+ let k=data.foods.filter(x=>x.date===todayISO()).reduce((a,x)=>a+x.k,0);document.getElementById('homeKcal').textContent=Math.round(k);
+ let f=data.functional.filter(x=>x.date===todayISO())[0];document.getElementById('homeFunctional').textContent=f?(f.time||'Agendado'):'—';
+ let dow=new Date().getDay(),map={1:'PUSH',2:'PULL',3:'Piernas',4:'PUSH',5:'Glúteos',6:'Pierna completa',0:'ABS'};document.getElementById('todayWorkout').textContent=map[dow]||'Entrenamiento';
+}
+
+function exerciseNameFromId(id){
+ let parts=id.split('_'),day=parts[0],idx=+parts[1];
+ let arr=[...(days[day]||[]),...(data.customExercises||[]).filter(x=>x.day===day).map(x=>[x.name,x.muscle])];
+ return arr[idx]?.[0]||id;
+}
+function renderPRs(){
+ let best={};
+ Object.entries(data.setLogs||{}).forEach(([id,sets])=>{
+   let name=exerciseNameFromId(id);
+   (sets||[]).forEach(s=>{
+     if(!s||!s.w||!s.r)return;
+     let w=+s.w,r=+s.r,score=w*r;
+     if(!best[name]||score>best[name].score)best[name]={w,r,score};
+   });
+ });
+ let arr=Object.entries(best).sort((a,b)=>b[1].score-a[1].score);
+ document.getElementById('prList').innerHTML=arr.length?arr.map(([n,v])=>`<div class="row" style="padding:11px 0;border-bottom:1px solid var(--line)"><span>🏆 ${n}</span><b>${v.w} kg × ${v.r}</b></div>`).join(''):'<div class="empty">Todavía no hay récords. Guardá tus primeras series.</div>';
+}
+function renderChart(){
+ let c=document.getElementById('progressChart');if(!c)return;
+ let ctx=c.getContext('2d'),w=c.clientWidth||600,h=220,dpr=window.devicePixelRatio||1;
+ c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ let metric=document.getElementById('chartMetric').value, vals=[];
+ if(metric==='weight') vals=(data.measurements||[]).map(x=>[x.date,+x.w]);
+ if(metric==='calories'){let m={};(data.foods||[]).forEach(x=>m[x.date]=(m[x.date]||0)+x.k);vals=Object.entries(m).sort().map(x=>x);}
+ if(metric==='protein'){let m={};(data.foods||[]).forEach(x=>m[x.date]=(m[x.date]||0)+x.p);vals=Object.entries(m).sort().map(x=>x);}
+ if(metric==='sleep') vals=(data.sleep||[]).map(x=>[x.date,+x.total]).sort();
+ if(metric==='cardio'){let m={};(data.cardio||[]).forEach(x=>m[x.date]=(m[x.date]||0)+(+x.min||0));vals=Object.entries(m).sort().map(x=>x);}
+ vals=vals.slice(-14);
+ if(!vals.length){ctx.fillText('Todavía no hay suficientes datos',20,40);return;}
+ let ys=vals.map(v=>+v[1]),min=Math.min(...ys),max=Math.max(...ys);if(min===max){min-=1;max+=1}
+ ctx.beginPath();
+ vals.forEach((v,i)=>{let x=25+(w-45)*(i/Math.max(1,vals.length-1)),y=190-(160*((v[1]-min)/(max-min)));i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+ ctx.lineWidth=3;ctx.stroke();
+ vals.forEach((v,i)=>{let x=25+(w-45)*(i/Math.max(1,vals.length-1)),y=190-(160*((v[1]-min)/(max-min)));ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();});
+ ctx.font='12px system-ui';ctx.fillText(Math.round(max*10)/10,5,30);ctx.fillText(Math.round(min*10)/10,5,195);
+}
+function favoriteKey(meal){return meal.meal+'|'+meal.name+'|'+meal.qty+'|'+meal.unit;}
+function saveFavoriteFromMeal(i){
+ let arr=data.foods.filter(x=>x.date===todayISO()),m=arr[i];if(!m)return;
+ data.favorites=data.favorites||[];
+ let same=data.favorites.find(x=>x.name===m.name&&x.meal===m.meal);
+ if(!same)data.favorites.push({name:m.name,meal:m.meal,qty:m.qty,unit:m.unit,k:m.k,p:m.p,c:m.c,f:m.f});
+ save();renderFavorites();toast('Comida guardada ⭐');
+}
+function renderFavorites(){
+ let fav=data.favorites||[];
+ document.getElementById('favoriteMeals').innerHTML=fav.length?fav.map((x,i)=>`<div class="row" style="padding:11px 0;border-bottom:1px solid var(--line)"><div><b>${x.meal} · ${x.name}</b><div class="small">${x.qty||''} ${x.unit||''} · ${Math.round(x.k)} kcal</div></div><button class="btn secondary" onclick="repeatFavorite(${i})">Repetir</button></div>`).join(''):'<div class="empty">Guardá una comida desde el listado de hoy.</div>';
+}
+function repeatFavorite(i){
+ let x=(data.favorites||[])[i];if(!x)return;
+ data.foods.push({...x,date:todayISO()});save();renderFood();updateHome();renderBalance();toast('Comida repetida ✓');
+}
+function makeTodayFoodFavorites(){
+ let list=document.querySelectorAll('#foodList .meal');
+ // Add buttons by rebuilding with current foods
+ let arr=data.foods.filter(x=>x.date===todayISO());
+ document.getElementById('foodList').innerHTML=arr.length?`<div class="card">${arr.map((x,i)=>`<div class="meal"><div class="row"><div><b>${x.meal} — ${x.name}</b><div class="small">${x.qty?x.qty+' '+(x.unit==='unit'?'unidad(es)':x.unit):''} · ${Math.round(x.k)} kcal · P ${Math.round(x.p)} g · C ${Math.round(x.c)} g · G ${Math.round(x.f)} g</div></div><button class="btn secondary" onclick="saveFavoriteFromMeal(${i})">⭐</button></div></div>`).join('')}</div>`:'<div class="empty">Todavía no agregaste comidas hoy.</div>';
+}
+function resetAll(){if(confirm('¿Borrar todos los datos guardados?')){localStorage.removeItem(key);location.reload()}}
+init();
+</script>
+<script>
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;let b=document.getElementById('installBtn');if(b)b.style.display='block';});
+async function installPWA(){if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;document.getElementById('installBtn').style.display='none';}
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body>
+</html>
